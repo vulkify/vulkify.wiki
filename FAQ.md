@@ -1,8 +1,8 @@
-### Why does everything need a `Context`?
+### Why does everything need a `vf::Context`?
 
 Because it owns the active resources like GLFW Window, Vulkan device, queue, surface, swapchain, images, buffers, pipelines, descriptor sets, etc.
 
-### But there can only be one `Context`...
+### But there can only be one `vf::Context`...
 
 I would rather require dependency injection than use owning globals. :)
 
