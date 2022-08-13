@@ -1,6 +1,6 @@
 ## Introduction
 
-A texture is essentially an image that the GPU can use, and primitives can have bound during draw calls. A `vf::Texture` also owns a customizable "sampler" that decides how shaders access the image while drawing. Textures must have positive dimensions (0 is not valid), and store images in an RGBA format.
+A texture is essentially an image that the GPU can use, and primitives can have bound during draw calls. A `vf::Texture` also owns a customizable sampler that decides how shaders access the image while drawing. Textures must have positive dimensions (0 is not valid), and store images in an RGBA format.
 
 ## Images and Bitmaps
 
@@ -16,23 +16,27 @@ Refer to [Colour Spaces](Colour%20Spaces) for more details.
 
 ## Using Textures
 
-Before creating a texture, a `vf::Image` object needs to be populated with the desired channel/pixel data. A `vf::Texture` doesn't store any image data itself, taking a `vf::Image::View` for creating an underlying Vulkan image. Once created, textures can be bound to primitives via `set_texture` member functions.
+Before creating a texture, a `vf::Image` object needs to be populated with the desired channel/pixel data. A `vf::Texture` doesn't store any image data itself, taking a `vf::Image::View` for creating an underlying Vulkan image. Once created, textures can be bound to primitives via `set_texture` member functions. The `vf::Image` data is copied into GPU-visible memory, so it can be discarded after texture creation.
 
 ### Texture Lifetime
 
-Since textures are usually reused with multiple primitives, the primitives themselves don't own any texture instances, but instead own a "handle" to the texture. For this reason, **all textures must outlive any primitives storing handles to them**, and ensuring this lifetime invariant is your responsibility.
+Since textures are usually reused with multiple primitives, the primitives themselves don't own any texture instances, but instead store a "handle" to the texture. For this reason, **all textures must outlive any primitives storing handles to them**, and ensuring this lifetime invariant is your responsibility.
 
 ## Texture Handles
 
-Since storing pointers to textures would break move semantics, primitives store a `vf::TextureHandle` wrapper (returned by `vf::Texture::handle()`), which is resilient to the texture itself being moved, as it does not "point" to the texture itself. But it is a simple data structure and not a "shared pointer" - if the texture gets destroyed, all handles given out by it are invalidated. It is not possible to obtain the texture from its handle.
+Since storing pointers to textures would break move semantics, primitives store a `Handle<Texture>` wrapper (returned by `vf::Texture::handle()`), which is resilient to the texture itself being moved, as it does not point to the texture itself. But it is a simple data structure and not a "shared pointer" - if the texture gets destroyed, all handles given out by it are immediately invalidated. It is not possible to obtain the texture from its handle.
+
+## Sprite Sheets
+
+`vf::Sprite::Sheet` stores a handle to a static texture atlas, and a flat list of `UvRect`s, each identified and retrievable by its `UvIndex`. `sheet.uv(UvIndex)` will return a default constructed `UvRect` if none have been set, or the one corresponding to `UvIndex{0}` if given an invalid index. Sheets don't own the textures they use, so one source texture can have multiple sprite sheets / sequences embedded in it.
 
 ## Atlases
 
-`vf::Atlas` owns a single `vf::Texture` and is capable of blitting / copying images into it at runtime, returning the corresponding texture coordinates (in texture extent space). Each sub-image is blit by moving the "cursor" horizontally, unless there isn't enough space, which causes it to move to the next row, expanding the texture if needed. If the width of a sub-image exceeds the width of the texture, it will be expanded horizontally as well, but the atlas will not retroactively fill up any empty space on the top right after such a width expansion. Atlases offer a `Bulk` class to write multiple sub-images in one GPU queue submission, which is used when writing strings through `vf::Text` etc. For "static" atlases (that don't change at runtime), a single `vf::Texture` with associated texture coordinates is sufficient.
+`vf::Atlas` owns a single `vf::Texture` and is capable of blitting / copying images into it at runtime, returning the corresponding texture coordinates (in texture extent space). Each sub-image is blit by moving the "cursor" horizontally, unless there isn't enough space, which causes it to move to the next row, expanding the texture if needed. If the width of a sub-image exceeds the width of the texture, it will be expanded horizontally as well, but the atlas will not retroactively fill up any empty space on the top right after such a width expansion. Atlases offer a `Bulk` class to write multiple sub-images in one GPU queue submission, which is used when writing strings through `vf::Text` etc. For "static" atlases (that don't change at runtime), a single `vf::Texture` + `Sprite::Sheet` is sufficient.
 
 ### Fonts and Text
 
-A `vf::Ttf` uses one atlas per font height, blitting glyphs into them as they are encountered for the first time. A `vf::Text` instance is thus restricted to a single font height and tint, but with the benefit of the entire string being rendered in a single draw call. (Another possible approach is to draw each glyph separately.) Much like textures and primitives/shapes, **`Ttf` instances must outlive any `Text` instances that use them**. Since text needs `Ttf` facilities, using an erased handle is not viable. In order to keep `Ttf` moveable, this logic is delegated to an internal `GfxFont` class, which is address-stable in any instance of `Ttf`, and whose address is stored instead of the `Ttf` instance's.
+A `vf::Ttf` uses one atlas per font height, blitting glyphs into them as they are encountered for the first time. A `vf::Text` instance is thus restricted to a single font height and tint, but with the benefit of the entire string being rendered in a single draw call. (Another possible approach is to draw each glyph separately.) Much like textures and primitives/shapes, **`Ttf` instances must outlive any `Text` instances that use them**, and entities referencing one will store a `Handle<Ttf>` returned via `ttf.handle()`.
 
 ## Texture Create Info
 

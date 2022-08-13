@@ -1,3 +1,5 @@
+## Introduction
+
 Colour space and correction are deep and complex topics, this is an attempt to _heavily_ simplify the information and present only what's relevant to you as a user.
 
 ## Linear vs Non-linear

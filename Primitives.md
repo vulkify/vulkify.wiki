@@ -1,8 +1,12 @@
+## Introduction
+
 `vf::Frame` owns a `vf::Surface` and offers a `draw(Primitive const&, ...)` API with a couple of overloads, which is what you will call, passing the primitive to draw. `vf::Primitive` is an abstract base class (interface) with just one virtual function: `draw(Surface const&, RenderState const&)`, which is called by the frame. All built-in primitives are located in `vulkify/graphics/primitives/`.
 
 ## Transforms
 
-A `vf::Transform` represents a drawable's position, orientation, and scale in 2D space, and can compute the combined 3x3 world transformation matrix. 
+A `vf::Transform` represents a drawable's position, orientation, and scale in 2D space, and can compute the combined 3x3 world transformation matrix. The coordinate system in use is right-handed, with +x going right, +y going up, and the origin at the centre.
+
+>_**Note:** `UvRect` and `View` use slightly different coordinate systems._
 
 ## Tints
 
@@ -14,9 +18,13 @@ A tint is simply a `vf::Rgba` colour value that's multiplied to the final fragme
 
 ## Shapes
 
-Classes derived from `vf::Shape` (itself derived from `vf::Primitive`) model stateful visual shapes and various properties like `tint()` (colour), `transform()` (screen space transformation), etc. These types can be default constructed (to enable being used as data members without needing to wrap in `std::optional` etc.), but will be inactive until constructed via a constructor that takes a (const reference to) `vf::Context`. Each concrete shape exposes and owns a customizable `State` data structure that represents the shape's current state, like size / diameter. A concrete shape can be drawn via `frame.draw(shape)`.
+Classes derived from `vf::Shape` (itself derived from `vf::Primitive`) model stateful visual shapes and various properties like `tint()` (colour), `transform()` (screen space transformation), etc. Being `vf::GfxResource`s, these types can be default constructed (to enable being used as data members without needing to wrap in `std::optional` etc.), but will be inactive until constructed via a constructor that takes a (const reference to) `vf::GfxDevice`, obtainable via `context.device()`. Each concrete shape exposes and owns a customizable `State` data structure that represents the shape's current state, like size / diameter. A concrete shape can be drawn via `frame.draw(shape)`.
 
 Shapes may offer a "silhouette": a tinted, non-textured, extruded copy of the shape drawn under the main one; these will only be drawn if the extrusion is greater than 0.
+
+## Sprites
+
+`vf::Sprite` models a single quad with a bound texture (isn't drawn if no texture is bound). It can be used with a `vf::Sprite::Sheet` that uses a single texture and one or more `UvRect`s specifying sub-textures within it. By default it will refer to the entire texture.
 
 ## Text
 

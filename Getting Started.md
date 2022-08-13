@@ -53,7 +53,7 @@ void poll(vf::EventQueue const& event_queue) {
 
 ## Drawing Shapes
 
-Classes derived from `vf::Shape` (itself derived from `vf::Primitive`) model stateful visual shapes and various properties like `tint()` (colour), `transform()` (screen space transformation), etc. Eg, `vf::QuadShape` models a rectangular quad with customizable dimensions, `vf::CircleShape` models a circle - technically a convex polygon - with a customizable diameter and number of points on it. These types can be default constructed (to enable being used as data members without needing to wrap in `std::optional` etc.), but will be inactive until constructed via a constructor that takes a (const reference to) `vf::Context`. Each concrete shape exposes and owns a customizable `State` data structure that represents the shape's current state, like size / diameter. A concrete shape can be drawn via `frame.draw(shape)`.
+Classes derived from `vf::Shape` (itself derived from `vf::Primitive`) model stateful visual shapes and various properties like `tint()` (colour), `transform()` (screen space transformation), etc. Eg, `vf::QuadShape` models a rectangular quad with customizable dimensions, `vf::CircleShape` models a circle - technically a convex polygon - with a customizable diameter and number of points on it. Being `vf::GfxResource`s, these types can be default constructed (to enable being used as data members without needing to wrap in `std::optional` etc.), but will be inactive until constructed via a constructor that takes a (const reference to) `vf::GfxDevice`, obtainable via `context.device()`. Each concrete shape exposes and owns a customizable `State` data structure that represents the shape's current state, like size / diameter. A concrete shape can be drawn via `frame.draw(shape)`.
 
 
 ```cpp
@@ -71,7 +71,7 @@ Refer to [Primitives](Primitives) for more details.
 
 ## Using Textures
 
-A `vf::Primitive`, and thus all shapes, support binding a texture for draws. Primitives only store `vf::TextureHandle`s (handles to textures) and do not own any `vf::Texture` instances - all textures **must outlive** any primitives storing handles to them! A texture handle is resilient to the texture itself being moved, as it does not "point" to the texture itself; but it is a simple data structure and not a "shared pointer" - if the texture gets destroyed, all handles given out by it are invalidated.
+A `vf::Primitive`, and thus all shapes, support binding a texture for draws. Primitives only store `Handle<Texture>`s (handles to textures) and do not own any `vf::Texture` instances - all textures **must outlive** any primitives storing handles to them! A texture handle is resilient to the texture itself being moved, as it does not "point" to the texture itself; but it is a simple data structure and not a "shared pointer" - if the texture gets destroyed, all handles given out by it are invalidated.
 
 ```cpp
 auto load_image = [&](char const* path) {
@@ -112,7 +112,10 @@ Refer to [Primitives](Primitives) and [Textures](Textures) for more details.
 
 - `vulkify` classes conform to RAII: an instance owning any resources will release them when it's destroyed.
 - All types support move semantics, most resource-owning types cannot be copied.
+- All `Handle<T>`s returned are resilient to the owning object being moved.
 - Member functions taking a `not_null<T*>` signal that the type will store the passed address - the stored type must outlive the called type.
 - Member functions taking a `Ptr<T>` are like the above, with a `nullptr` argument also being valid.
 - Aggregate types are expected to be initialized via aggregate / designated initialization. (They do not offer constructors.)
-- Some types require a `vf::Context` to be "activated" (vs default construction): these offer explicit boolean conversions to check that status. 
+- `vf::GfxResource`s require a `vf::GfxDevice` to be "activated" (vs default construction): these offer explicit boolean conversions to check that status. 
+- `enum class` is a strict enumeration, values outside the defined labels (including `eCOUNT_`) are invalid.
+- `enum struct` is a strongly typed integer that models the underyling type (always provided), provided labels function as pre-defined constants.

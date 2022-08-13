@@ -1,6 +1,8 @@
-### Context
+## Introduction
 
 A `vf::Context` owns and manages all resources, including windowing (GLFW) and graphics (Vulkan device, queue, surface, swapchain, etc). There may only be one context active at a time (creation of a duplicate will fail), and all resources are invalidated with it being destroyed. It uses a `vf::Instance` (abstract) to drive the underlying systems, and while a const reference to it may be obtained through the context, its state cannot be changed except by the context itself. A `vf::Builder` instance can be used to customize and create both a context and its instance.
+
+### Context
 
 ```cpp
 auto context = vf::Builder{}/*.[setOptions()...]*/.build();
@@ -10,7 +12,7 @@ if (!context) { /* handle error* */ }
 
 >_*Note:* `HeadlessInstance` / `InstanceFlag::eHeadless` is designed to use nothing and auto-close after a specified period of time (for automation)._
 
-Most end-user types require an active context (and instance) to be activated themselves, most of which can be default constructed (as inactive). Some low level types may take a const reference to `vf::Vram` in their constructors, which is an opaque type (not exposed outside the library), and can be obtained via `context.vram()`.
+All end-user types that require a `vf::GfxDevice` (via constructors) to be activated derive from `vf::GfxResource`, can be default constructed (as inactive), and support move semantics. The device is an opaque type (definition internal to `vulkify`), and can be obtained via `context.device()`.
 
 By default a `vf::Context` window will be hidden, which can be shown right before starting the game loop:
 
